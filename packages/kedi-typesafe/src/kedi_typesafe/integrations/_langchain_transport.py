@@ -7,8 +7,8 @@ from typing import Any
 from weakref import WeakKeyDictionary
 
 from langchain_typesafe import TypeSafeClassifier
-from langchain_typesafe.types import ClassifierRequest, State
 from langchain_typesafe.types import Question as ClassifierQuestion
+from langchain_typesafe.types import State
 from pydantic import JsonValue, TypeAdapter
 from typesafe_sdk import Asset, AsyncTypeSafeClient, Question, SystemOneResponse, TypeSafeClient
 
@@ -70,13 +70,15 @@ class ClassifierTransport:
         }
 
     @staticmethod
-    def _payload(state: JSONValue, questions: Mapping[str, Question]) -> ClassifierRequest:
-        return {
-            "state": _STATE.validate_python(state),
-            "questions": _QUESTIONS.validate_python(
-                _SDK_QUESTIONS.dump_python(dict(questions), mode="json")
-            ),
-        }
+    def _payload(
+        state: JSONValue, questions: Mapping[str, Question]
+    ) -> tuple[State, dict[str, ClassifierQuestion]]:
+        """The classifier's state and questions, from the SDK's."""
+
+        return (
+            _STATE.validate_python(state),
+            _QUESTIONS.validate_python(_SDK_QUESTIONS.dump_python(dict(questions), mode="json")),
+        )
 
     async def system_one(
         self,
@@ -95,7 +97,7 @@ class ClassifierTransport:
                 )
         request = self._request(model, asynchronous=True)
         # Pinned classifier transport avoids double-counting a nested LLM span.
-        response = await request._aclassify(self._payload(state, questions))  # pyright: ignore[reportPrivateUsage]
+        response = await request._aclassify(*self._payload(state, questions))  # pyright: ignore[reportPrivateUsage]
         return SystemOneResponse.model_validate_json(
             response.model_dump_json(exclude={"request_id"})
         )
@@ -115,7 +117,7 @@ class ClassifierTransport:
                     state, questions, model=model, assets=assets, extra_headers=extra_headers
                 )
         request = self._request(model, asynchronous=False)
-        response = request._classify(self._payload(state, questions))  # pyright: ignore[reportPrivateUsage]
+        response = request._classify(*self._payload(state, questions))  # pyright: ignore[reportPrivateUsage]
         return SystemOneResponse.model_validate_json(
             response.model_dump_json(exclude={"request_id"})
         )
