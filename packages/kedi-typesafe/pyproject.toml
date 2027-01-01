@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kedi-typesafe"
-version = "0.3.9"
+version = "0.3.10"
 description = "TypeSafe AI integrations for Kedi"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
-    "kedi-decisions>=0.1.10,<0.2",
-    "pydantic-ai-slim[typesafe]>=2.84.0,<2.85",
+    "kedi-decisions>=0.1.11,<0.2",
+    "pydantic-ai-slim[typesafe]>=2.85.0,<2.86",
     "typesafe-sdk==0.7.6",
 ]
 
